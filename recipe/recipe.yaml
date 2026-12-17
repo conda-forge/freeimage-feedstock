@@ -1,16 +1,20 @@
-{% set version = "3.18.0" %}
-{% set name = 'freeimage' %}
+schema_version: 1
+
+context:
+  version: "3.18.0"
+  name: freeimage
 
 package:
-    name: {{ name }}
-    version: {{ version }}
-    # note: also update version in CMakeLists and in tests.
+  name: ${{ name }}
+  version: ${{ version }}
+  # note: also update version in CMakeLists and in tests.
 
 source:
-  - url: http://downloads.sourceforge.net/freeimage/FreeImage{{ version.replace('.', '') }}.zip
+  - url: http://downloads.sourceforge.net/freeimage/FreeImage${{ version | replace('.', '') }}.zip
     sha256: f41379682f9ada94ea7b34fe86bf9ee00935a3147be41b6569c9605a53e438fd
     patches:
-      - fix_beta.patch        # [ppc64le]
+      - if: ppc64le
+        then: fix_beta.patch
       - fix_libraw_0_20.patch
       # https://github.com/LibRaw/LibRaw/blob/0.21.1/Changelog.txt#L191
       - fix_libraw_0_21.patch
@@ -24,7 +28,6 @@ source:
       # - patches/freeimage-openexr3.patch
       # https://github.com/microsoft/vcpkg/pull/26007
       # - patches/remove_auto_ptr.patch
-
   # The below files are taken (and adapted) from VCPKG: https://github.com/microsoft/vcpkg/tree/master/ports/freeimage
   # The patches have been taken (and modified) from Debian / Fedora / VCPKG
   - path: CMakeLists.txt
@@ -33,22 +36,24 @@ source:
 
 build:
   number: 27
-  run_exports:
-    - {{ pin_subpackage(name, max_pin='x.x') }}
 
 requirements:
   build:
-    - {{ compiler('c') }}
-    - {{ stdlib("c") }}
-    - {{ compiler('cxx') }}
+    - ${{ compiler('c') }}
+    - ${{ stdlib("c") }}
+    - ${{ compiler('cxx') }}
     - cmake
     - pkg-config
-    - m2-dos2unix  # [win]
-    - m2-patch  # [win]
-    - ninja     # [win]
-    - make      # [unix]
-    # need to convert line endings for the patches to work
-    - dos2unix  # [unix]
+    - if: win
+      then:
+        - m2-dos2unix
+        - m2-patch
+        - ninja
+    - if: unix
+      then:
+        - make
+        # need to convert line endings for the patches to work
+        - dos2unix
   host:
     - libjpeg-turbo
     - openjpeg
@@ -60,26 +65,38 @@ requirements:
     - zlib
     - libraw
     - libwebp-base
+  run_exports:
+    - ${{ pin_subpackage(name, upper_bound='x.x') }}
 
-test:
-  commands:
-    - test -f $PREFIX/lib/libfreeimage${SHLIB_EXT}  # [linux]
-    - test -f $PREFIX/lib/libfreeimage${SHLIB_EXT}.{{ version.split('.')[0] }}  # [linux]
-    - test -f $PREFIX/lib/libfreeimage.{{ version.split('.')[0] }}${SHLIB_EXT}  # [osx]
-    - test -f $PREFIX/lib/libfreeimage-{{ version }}${SHLIB_EXT}  # [unix]
-    - test -f $PREFIX/include/FreeImage.h  # [unix]
-    # The FreeImage name (camelcase in Windows) is for backward compatibility
-    - if not exist %PREFIX%\\Library\\include\\FreeImage.h (exit 1)  # [win]
-    - if not exist %PREFIX%\\Library\\lib\\FreeImage.lib (exit 1)  # [win]
-    - if not exist %PREFIX%\\Library\\bin\\FreeImage.dll (exit 1)  # [win]
+tests:
+  - package_contents:
+      files:
+        - if: linux
+          then:
+            - lib/libfreeimage.so
+            - lib/libfreeimage.so.${{ (version | split('.'))[0] }}
+            - lib/libfreeimage-${{ version }}.so
+        - if: osx
+          then:
+            - lib/libfreeimage.dylib
+            - lib/libfreeimage.${{ (version | split('.'))[0] }}.dylib
+            - lib/libfreeimage-${{ version }}.dylib
+        - if: unix
+          then: include/FreeImage.h
+        - if: win
+          then:
+            - Library/include/FreeImage.h
+            - Library/lib/FreeImage.lib
+            - Library/bin/FreeImage.dll
+
 about:
-  home: http://freeimage.sourceforge.net/
   license: GPL-2.0-or-later OR GPL-3.0-or-later OR FreeImage
   license_file:
-      - license-fi.txt
-      - license-gplv2.txt
-      - license-gplv3.txt
+    - license-fi.txt
+    - license-gplv2.txt
+    - license-gplv3.txt
   summary: Helps provide support for many common image formats (PNG, JPEG, TIFF, BMP and others).
+  homepage: http://freeimage.sourceforge.net/
 
 extra:
   recipe-maintainers:
