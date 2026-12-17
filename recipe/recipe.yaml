@@ -43,7 +43,7 @@ requirements:
     - ${{ stdlib("c") }}
     - ${{ compiler('cxx') }}
     - cmake
-    - pkg-config
+    - pkgconf
     - if: win
       then:
         - m2-dos2unix
