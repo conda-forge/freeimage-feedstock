@@ -35,7 +35,7 @@ source:
   - path: FreeImageConfig-static.h
 
 build:
-  number: 27
+  number: 28
 
 requirements:
   build:
